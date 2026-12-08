@@ -14,6 +14,7 @@ async function main(targets: PackagerOptions["targets"], config: Partial<Configu
 				{ from: "dist", to: "" },
 				{ from: "../../dist", to: "" },
 				{ from: "../../dist/node_modules", to: "node_modules" },
+				"noname.ico",
 				"package.json",
 			],
 			extraMetadata: {

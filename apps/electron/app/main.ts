@@ -6,6 +6,8 @@ import remote from "@electron/remote/main/index.js";
 import { LOCAL_HOST, registerLocalProtocol } from "./local-protocol";
 remote.initialize();
 const dirname = path.join(import.meta.dirname, "../");
+// 开发时图标位于项目根目录；打包后与 app 目录一起放入应用资源目录。
+const iconPath = path.join(dirname, app.isPackaged ? "noname.ico" : "../noname.ico");
 
 // 获取单实例锁
 const gotTheLock = app.requestSingleInstanceLock();
@@ -63,7 +65,7 @@ app.on("open-url", (event, urlStr) => {
 });
 
 app.setAboutPanelOptions({
-	iconPath: "noname.ico",
+	iconPath,
 	website: "https://github.com/libnoname/noname",
 });
 
@@ -80,7 +82,7 @@ function createMainWindow() {
 		width: 1000,
 		height: 800,
 		title: "无名杀",
-		icon: path.join(dirname, "noname.ico"),
+		icon: iconPath,
 		webPreferences: {
 			webSecurity: false,
 			preload: path.join(dirname, "app/preload.js"),
@@ -156,7 +158,7 @@ function createMainWindow() {
 								"【无名杀】属于个人（水乎）开发项目且【完全免费】。如非法倒卖用于牟利将承担法律责任 开发团队将追究到底",
 							type: "info",
 							title: "版权声明",
-							icon: path.join(app.getAppPath(), "app", "noname.ico"),
+							icon: iconPath,
 						});
 					},
 				},

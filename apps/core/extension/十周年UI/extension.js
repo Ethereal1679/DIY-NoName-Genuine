@@ -1,4 +1,5 @@
 import {ChildNodesWatcher} from '../../noname/library/cache/childNodesWatcher.js';
+import {ContentCompiler} from '../../noname/library/element/gameEvent.js';
 game.import("extension", function(lib,game,ui,get,ai,_status){ 
 	// 自动换肤修改
 	// 关闭扩展后自动将还原默认设置
@@ -18713,6 +18714,7 @@ if(!(lib.config.extensions.contains("手杀ui")&&lib.config.extension_手杀ui_e
 			
 		if (lib.config.dhkmh!='off') {
 		if (lib.config.dhkmh=='pindian'||lib.config.dhkmh=='guanxinghepindian') {
+			const defaultChooseToCompare = lib.element.content.chooseToCompare;
 			lib.element.content.chooseToCompare = function(){
 				"step 0"
 				if (((!event.fixedResult || !event.fixedResult[player.playerid]) 
@@ -19055,6 +19057,15 @@ if(!(lib.config.extensions.contains("手杀ui")&&lib.config.extension_手杀ui_e
 				}
 			};
 			
+			const decadeChooseToCompare = lib.element.content.chooseToCompare;
+			lib.element.content.chooseToCompare = async function(event){
+				// 牌堆不是角色，交由本体处理取牌、拼点触发和结果结算。
+				const content = event.target === 'cardPile' || event.compareWithCardPile ? defaultChooseToCompare : decadeChooseToCompare;
+				// 外层 Async Content 已排入下一步，内层流程仍需从第 0 步开始。
+				event.goto(0);
+				await ContentCompiler.compile(content).call(this, event);
+			};
+
 			lib.element.content.chooseToCompareEffect =async function(event, trigger, player){
 				const evt = event.parentEvent;
 				for (const key of ["target", "card1", "card2", "lose_list", "forceWinner", "clear", "preserve"]) {
@@ -23038,7 +23049,11 @@ precontent:function(){
 	    var script = document.createElement('script');
         script.src = decadeUIPath + 'eruda.js'; 
         document.body.appendChild(script); 
-        script.onload = function(){ eruda.init(); console.time('十周年UI');};
+        script.onload = function(){ eruda.init();
+        var entryButton = eruda.get('entryBtn')._$el.get(0);
+        entryButton.style.cssText += 'background: url("' + decadeUIPath + 'image/eruda_icon.png") center / cover no-repeat; border-radius: 50%; opacity: 1;';
+        entryButton.querySelector('span').style.display = 'none';
+        console.time('十周年UI');};
 	} else console.time('十周年UI');
 	
 	if (!(extension && extension.enable && extension.enable.init)) return;
