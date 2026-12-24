@@ -27710,10 +27710,10 @@ const skills = {
 				event.videoId,
 				event.time
 			);
-			const result = event.result || event._result || {};
+			const result = [event.result, event._result].find(result => Array.isArray(result?.links));
+			const links = result?.links || [];
 			for (var i = 0; i < cards.length; i++) {
-				//if(cards.length==1) break;
-				if (!result.links.includes(cards[i].name)) {
+				if (!links.includes(cards[i].name)) {
 					cards.splice(i--, 1);
 				}
 			}
@@ -27758,28 +27758,28 @@ const skills = {
 			}
 			const target = result2.targets[0];
 			player.line(target, "thunder");
-			if (cards.length == 1) {
-				return;
+			let result3 = { bool: true, moved: [cards, []] };
+			if (cards.length > 1) {
+				result3 = await player
+					.chooseToMove("整经：请分配整理出的经典", true)
+					.set("list", [["置于" + get.translation(target) + "的武将牌上", cards], ["自己获得"]])
+					.set("filterMove", function (from, to, moved) {
+						if (moved[0].length == 1 && to == 1 && from.link == moved[0][0]) {
+							return false;
+						}
+						return true;
+					})
+					.set("filterOk", function (moved) {
+						return moved[0].length > 0;
+					})
+					.set("processAI", function (list) {
+						var cards = list[0][1].slice(0).sort(function (a, b) {
+							return get.value(a) - get.value(b);
+						});
+						return [cards.splice(0, 1), cards];
+					})
+					.forResult();
 			}
-			const result3 = await player
-				.chooseToMove("整经：请分配整理出的经典", true)
-				.set("list", [["置于" + get.translation(target) + "的武将牌上", cards], ["自己获得"]])
-				.set("filterMove", function (from, to, moved) {
-					if (moved[0].length == 1 && to == 1 && from.link == moved[0][0]) {
-						return false;
-					}
-					return true;
-				})
-				.set("filterOk", function (moved) {
-					return moved[0].length > 0;
-				})
-				.set("processAI", function (list) {
-					var cards = list[0][1].slice(0).sort(function (a, b) {
-						return get.value(a) - get.value(b);
-					});
-					return [cards.splice(0, 1), cards];
-				})
-				.forResult();
 			if (result3.bool) {
 				const cards3 = result3.moved[0],
 					gains = result3.moved[1];
