@@ -2,6 +2,143 @@ import { lib, game, ui, get, ai, _status } from "noname";
 
 /** @type { importCharacterConfig["skill"] } */
 const skills = {
+	//马岱
+	yinfeng: {
+		audio: 4,
+		logAudio: (event, player, name) => (name == "damageBegin1" ? 2 : ["yinfeng3.mp3", "yinfeng4.mp3"]),
+		forced: true,
+		trigger: {
+			player: "damageBegin3",
+			source: "damageBegin1",
+		},
+		filter(event, player) {
+			return event.source?.isIn() || event.player?.isIn();
+		},
+		async content(event, trigger, player) {
+			const source2 = trigger.source == player ? "你" : get.translation(trigger.source),
+				player2 = trigger.player == player ? "你" : get.translation(trigger.player);
+			const bool = event.triggername == "damageBegin3";
+			const cards = trigger.cards?.filterInD();
+			const result = trigger.player?.isIn()
+				? await player
+						.chooseControl({
+							controls: ["选项一", "选项二"],
+							choiceList: [`令${trigger.source?.isIn() ? source2 : ""}${trigger.player?.isIn() ? (trigger.source == trigger.player ? "" : `与${player2}`) : ""}本回合无法回复体力`, `令${player2}${cards?.length ? `获得${get.translation(cards)}，并` : ""}于伤害结算后减1点体力上限`],
+							ai() {
+								const { player, source2, player2, bool, cards } = get.event();
+								if (bool) {
+									if (player.maxHp > 2 && cards?.length) {
+										return "选项二";
+									}
+									if (player.getHp() <= 2) {
+										return "选项二";
+									}
+									return "选项一";
+								}
+								if (get.attitude(player, player2) > 0 && cards?.length) {
+									return "选项二";
+								}
+								if (get.attitude(player, player2) < 0 && player2.maxHp <= 2) {
+									return "选项二";
+								}
+								return "选项一";
+							},
+							cards,
+							bool,
+							source2: trigger.source,
+							player2: trigger.player,
+						})
+						.forResult()
+				: { control: "选项一" };
+			if (typeof result?.control == "string") {
+				const control = result.control;
+				if (control == "选项一") {
+					if (trigger.source?.isIn()) {
+						trigger.source.addTempSkill(event.name + "_effect");
+					}
+					if (trigger.player?.isIn()) {
+						trigger.player.addTempSkill(event.name + "_effect");
+					}
+				} else {
+					trigger.player.gain({ cards, animate: "gain2" });
+					trigger.player
+						.when({ player: "damageAfter" })
+						.filter(evt => evt == trigger)
+						.step(async (event, trigger, player) => await player.loseMaxHp());
+				}
+			}
+		},
+		subSkill: {
+			effect: {
+				mark: true,
+				charlotte: true,
+				intro: { content: "本回合不能回复体力" },
+				trigger: { player: "recoverBefore" },
+				forced: true,
+				firstDo: true,
+				async content(event, trigger, player) {
+					trigger.cancel();
+				},
+				ai: {
+					effect: {
+						target(card, player, target) {
+							if (get.tag(card, "recover")) {
+								return "zeroplayertarget";
+							}
+						},
+					},
+				},
+			},
+		},
+	},
+	longxiao: {
+		audio: 2,
+		forced: true,
+		trigger: { global: ["gainMaxHpBegin", "loseMaxHpBegin"] },
+		async content(event, trigger, player) {
+			await player.draw();
+		},
+		mod: {
+			cardUsableTarget(card, player, target) {
+				if (target.getDamagedHp() < player.getDamagedHp()) {
+					return true;
+				}
+			},
+		},
+	},
+	juechou: {
+		audio: 2,
+		enable: "phaseUse",
+		limited: true,
+		skillAnimation: true,
+		animationColor: "wood",
+		filterTarget(card, player, target) {
+			return get.distance(player, target) <= 1 && target.isDamaged();
+		},
+		selectTarget: -1,
+		manualConfirm: true,
+		multiline: true,
+		multitarget: true,
+		async content(event, trigger, player) {
+			player.awakenSkill(event.name);
+			const targets = event.targets.sortBySeat();
+			await game.doAsyncInOrder(targets, async target => {
+				const num = target.maxHp - target.getHp();
+				if (num > 0) {
+					await target.loseMaxHp({ num });
+				}
+			});
+		},
+		ai: {
+			order: 13,
+			result: {
+				target(player, target) {
+					if (game.hasPlayer(current => current.isDamaged() && get.distance(player, current) <= 1 && get.attitude(player, current) < 0)) return -1;
+					return 0;
+				},
+			},
+		},
+	},
 	//于毒
 	jianlei: {
 		audio: 2,
@@ -2908,7 +3045,8 @@ const skills = {
 						return 0;
 					}
 					if (get.number(hs[0]) > get.number(ts[0]) || get.number(hs[0]) - ts.length >= 9 + Math.min(2, player.hp / 2)) {
-						return get.sgnAttitude(player, target);
+						const att = get.sgnAttitude(player, target);
+						return att > 0 ? 0.85 : att;
 					}
 					return 0;
 				},
@@ -3981,9 +4119,9 @@ const skills = {
 		intro: {
 			content(storage) {
 				if (!storage) {
-					return "你失去过牌的回合结束时，你可以观看牌堆顶五张牌并获得至多X张牌，若未获得X张牌则获得〖遗计〗直到再发动此项（X为你本回合失去牌数）";
+					return "你失去过牌的回合结束时，你可以观看牌堆顶五张牌并获得至多X张牌，若未全部获得观看的牌则获得〖遗计〗直到再发动此项（X为你本回合失去牌数）";
 				}
-				return "你失去过牌的回合结束时，你可以观看一名角色手牌并弃置其中至多X张牌，若弃置X张牌则你进行一次【闪电】判定（X为你本回合失去牌数）";
+				return "你失去过牌的回合结束时，你可以观看一名角色手牌并弃置其至多X张牌，若其没有手牌则你进行一次【闪电】判定（X为你本回合失去牌数）";
 			},
 		},
 		audio: 2,
@@ -4004,59 +4142,93 @@ const skills = {
 			return num;
 		},
 		async cost(event, trigger, player) {
-			let num = get.info(event.skill)?.getNum(player);
+			const num = get.info(event.skill)?.getNum(player);
 			if (player.storage[event.skill]) {
 				event.result = await player
-					.chooseTarget(get.prompt(event.skill), `观看一名角色手牌并弃置其中至多${num}张牌`, function (card, player, target) {
-						return target.countCards("h");
-					})
-					.set("ai", function (target) {
-						const player = _status.event.player;
-						return get.effect(target, { name: "guohe_copy2" }, player, player);
+					.chooseTarget({
+						prompt: get.prompt(event.skill),
+						prompt2: `观看一名角色手牌并弃置其至多${num}张牌`,
+						filterTarget(_card, _player, target) {
+							return target.hasCards("h");
+						},
+						ai(target) {
+							const player = get.player();
+							return get.effect(target, { name: "guohe_copy2" }, player, player);
+						},
 					})
 					.forResult();
 			} else {
-				event.result = await player.chooseBool(get.prompt(event.skill), `观看牌堆顶五张牌并获得至多${num}张牌`).forResult();
+				event.result = await player
+					.chooseBool({
+						prompt: get.prompt(event.skill),
+						prompt2: `观看牌堆顶五张牌并获得至多${num}张牌`,
+					})
+					.forResult();
 			}
 			event.result.cost_data = num;
 		},
 		async content(event, trigger, player) {
-			let num = event.cost_data;
+			const num = event.cost_data;
 			player.changeZhuanhuanji(event.name);
 			if (player.storage[event.name]) {
-				player.addAdditionalSkills(event.name, []);
-				let cards = game.cardsGotoOrdering(get.cards(5)).cards;
+				await player.addAdditionalSkills(event.name, []);
+				const cards = get.cards(5);
+				if (!cards.length) {
+					return;
+				}
+				await game.cardsGotoOrdering(cards);
 				const result = await player
-					.chooseButton([`是否获得至多${num}张牌？`, cards], [1, num])
-					.set("ai", function (button) {
-						if (ui.selected.buttons.length + 1 >= _status.event.maxNum) {
-							return 0;
-						}
-						return get.value(button.link);
+					.chooseButton({
+						createDialog: [`是否获得至多${num}张牌？`, cards],
+						selectButton: [1, num],
+						ai(button) {
+							const { total } = get.event();
+							const value = get.value(button.link);
+							if (ui.selected.buttons.length + 1 >= total && value < 6) {
+								return 0;
+							}
+							return value;
+						},
 					})
-					.set("maxNum", num)
+					.set("total", cards.length)
 					.forResult();
-				if (result.bool) {
-					await player.gain(result.links, "gain2");
+				if (result?.bool && result.links?.length) {
+					await player.gain({
+						cards: result.links,
+						animate: "gain2",
+					});
 					cards.removeArray(result.links);
 				}
-				await game.cardsGotoPile(cards.reverse(), "insert");
-				if (!result.bool || result.links.length < num) {
+				if (cards.length) {
+					await game.cardsGotoPile(cards.reverse(), "insert");
 					await player.addAdditionalSkills(event.name, get.info(event.name)?.derivation);
 				}
 			} else {
 				const target = event.targets[0];
-				const result = await player
-					.discardPlayerCard(target, "h", `是否弃置${get.translation(target)}至多${num}张牌?`, [1, num], "visible")
-					.set("ai", function (button) {
-						if (ui.selected.buttons.length + 1 >= _status.event.maxNum) {
-							return 5 - get.value(button.link);
-						}
-						return get.value(button.link);
+				await player
+					.discardPlayerCard({
+						target,
+						position: "he",
+						prompt: `是否弃置${get.translation(target)}至多${num}张牌？`,
+						selectButton: [1, num],
+						visible: true,
+						ai(button) {
+							const { player, target, targetHs } = get.event();
+							const attitude = get.attitude(player, target);
+							const value = get.value(button.link, target);
+							const selectedHandCount = ui.selected.buttons.filter(selected => get.position(selected.link) === "h").length;
+							const willEmpty = get.position(button.link) === "h" && selectedHandCount + 1 >= targetHs;
+							if (attitude > 0) {
+								return willEmpty ? 0 : -value;
+							}
+							if (willEmpty && player.getHp() <= 3 && value < 5) {
+								return 0;
+							}
+							return value;
+						},
 					})
-					.set("maxNum", num)
-					.forResult();
-				if (result?.bool && result.links?.length >= num) {
+					.set("targetHs", target.countCards("h"));
+				if (target.countCards("h") === 0) {
 					await player.executeDelayCardEffect("shandian");
 				}
 			}
@@ -4089,22 +4261,6 @@ const skills = {
 		audioname: ["yj_sb_guojia_shadow"],
 		position: "hs",
 		enable: "chooseToUse",
-		filter(event, player) {
-			if (!player.countCards("hs")) {
-				return false;
-			}
-			if (player.countCards("h", { color: "black" }) != player.countCards("h", { color: "red" })) {
-				return false;
-			}
-			if (event.type != "wuxie") {
-				return false;
-			}
-			let info = event.info_map;
-			if (!info || get.type(info.card) != "trick") {
-				return false;
-			}
-			return info.player != info.target;
-		},
 		filterCard: true,
 		viewAs: {
 			name: "wuxie",
@@ -4113,10 +4269,7 @@ const skills = {
 			if (!player.countCards("hs")) {
 				return false;
 			}
-			if (player.countCards("h", { color: "black" }) != player.countCards("h", { color: "red" })) {
-				return false;
-			}
-			return true;
+			return player.countCards("h", { color: "black" }) === player.countCards("h", { color: "red" });
 		},
 		prompt: "将一张手牌当无懈可击使用",
 		check(card) {

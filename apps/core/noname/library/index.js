@@ -7332,6 +7332,7 @@ export class Library {
 						}
 						var map = get.config("character_three") || lib.choiceThree;
 						ui.create.editor({
+							title: "编辑统率将池",
 							language: "json",
 							value: JSON.stringify(map, null, 2),
 							saveInput: result => {
@@ -7365,6 +7366,7 @@ export class Library {
 						}
 						var map = get.config("character_four") || lib.choiceFour;
 						ui.create.editor({
+							title: "编辑4v4将池",
 							language: "json",
 							value: JSON.stringify(map, null, 2),
 							saveInput: result => {
@@ -7994,6 +7996,7 @@ export class Library {
 						}
 						var map = get.config("character_online") || lib.characterOnline;
 						ui.create.editor({
+							title: "编辑将池",
 							language: "json",
 							value: JSON.stringify(map, null, 2),
 							saveInput: result => {
@@ -10236,7 +10239,7 @@ export class Library {
 			dongcha: "洞察",
 			dongcha_info: "①游戏开始时，随机一名反贼的身份对你可见。②准备阶段，你可以弃置场上的一张牌。",
 			sheshen: "舍身",
-			sheshen_info: "锁定技。当主公即将死亡时，你令其增加1点体力上限并回复体力至X点（X为你的体力值），然后其获得你的所有牌。若如此做，你死亡。",
+			sheshen_info: "锁定技，当主公即将死亡时，你令其增加1点体力上限并回复体力至X点（X为你的体力值），然后其获得你的所有牌。若如此做，你死亡。",
 			identity_mingcha: "明察",
 			identity_mingcha_info: "游戏开始时，你可以查看一名角色的身份是否为反贼（对所有玩家可见）。",
 			visible_sxrm_connect_tag: "连接牌",
@@ -12027,6 +12030,7 @@ export class Library {
 						}
 					}
 					this.send("init", this.id, lib.configOL, game.ip, false, game.roomId);
+					game.updateWaiting();
 				}
 			},
 			/**
@@ -12072,7 +12076,7 @@ export class Library {
 			 * @this {import("./element/client.js").Client}
 			 */
 			startGame() {
-				if (this.id == game.onlinezhu) {
+				if (this.id == game.onlinezhu && _status.waitingForPlayer && !game.hasLoadingPlayer()) {
 					game.resume();
 				}
 			},
@@ -13373,12 +13377,14 @@ export class Library {
 				_status.waitingForPlayer = true;
 				for (var i = 0; i < map.length; i++) {
 					if (map[i] == "disabled") {
+						game.connectPlayers[i].setConnectLoading(false);
 						game.connectPlayers[i].classList.add("unselectable2");
 					} else {
 						game.connectPlayers[i].classList.remove("unselectable2");
 						if (map[i]) {
 							game.connectPlayers[i].initOL(map[i][0], map[i][1]);
 							game.connectPlayers[i].playerid = map[i][2];
+							game.connectPlayers[i].setConnectLoading(map[i][4] === "loading");
 							if (map[i][3] == "zhu") {
 								game.connectPlayers[i].setIdentity("zhu");
 								if (map[i][2] == game.onlineID) {

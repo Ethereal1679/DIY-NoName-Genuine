@@ -68,7 +68,25 @@ const skills = {
 				}
 			}
 		},
+		init(player) {
+			player.addSkill("mbdingyi_die");
+		},
+		onremove(player) {
+			if (!player.hasSkill("mbdingyi", null, false, false) && !player.hasSkill("mbfubi", null, false, false)) {
+				player.removeSkill("mbdingyi_die");
+				game.countPlayer(current => current.removeSkill("mbdingyi_buff"));
+			}
+		},
 		subSkill: {
+			die: {
+				charlotte: true,
+				silent: true,
+				trigger: { player: "die" },
+				forceDie: true,
+				async content(event, trigger, player) {
+					game.countPlayer(current => current.removeSkill("mbdingyi_buff"));
+				},
+			},
 			buff: {
 				charlotte: true,
 				forced: true,
@@ -182,6 +200,15 @@ const skills = {
 		enable: "phaseUse",
 		usable: 1,
 		filterTarget: true,
+		init(player) {
+			player.addSkill("mbdingyi_die");
+		},
+		onremove(player) {
+			if (!player.hasSkill("mbdingyi", null, false, false) && !player.hasSkill("mbfubi", null, false, false)) {
+				player.removeSkill("mbdingyi_die");
+				game.countPlayer(current => current.removeSkill("mbdingyi_buff"));
+			}
+		},
 		async content(event, trigger, player) {
 			const { target } = event;
 			const storage = target.storage.mbdingyi_buff ?? [0, 0, 0, 0];
@@ -1623,7 +1650,7 @@ const skills = {
 					if (ui.selected.cards.length) {
 						eff = ui.selected.cards.map(card => get.value(card)).reduce((p, c) => p + c, 0);
 					}
-					if (player.hasSkill("zhimeng") && (get.mode() === "identity" || player.countCards("h") - target.countCards("h") > 2 * ui.selected.cards.length)) {
+					if (get.attitude(player, target) < 0 && player.hasSkill("zhimeng") && (get.mode() === "identity" || player.countCards("h") - target.countCards("h") > 2 * ui.selected.cards.length)) {
 						eff *= 1 + get.sgnAttitude(player, target) * 0.15;
 					}
 					const es = target.getCards("e");
@@ -3036,18 +3063,12 @@ const skills = {
 						(() => {
 							if (player.hasAllHistory("useSkill", evt => evt.skill === "mbhuitian")) {
 								return true;
+							} else if (player.hp > 0 && player.hp < 3 && player.countCards("hes") < 3) {
+								return true;
+							} else if (trigger.player.getHistory().isRound) {
+								return true;
 							}
-							let targets = game.filterPlayer(current => current !== player, undefined, true);
-							if (!targets.length) {
-								return false;
-							}
-							if (!trigger.player.getHistory().isRound) {
-								return false;
-							}
-							return targets.every(current => {
-								let att = get.attitude(player, current);
-								return att < -1 || att > 1;
-							});
+							return false;
 						})()
 					)
 					.forResult();

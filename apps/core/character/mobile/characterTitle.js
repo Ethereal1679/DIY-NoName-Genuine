@@ -1,6 +1,8 @@
 export default {
+	mb_guohuanghou: "皎月孤悬",
+	mb_dm_caozhi: "顾望怀愁",
 	mb_mayunlu: "巾帼花武",
-	//mb_dingshangwan: "",
+	mb_dingshangwan: "泪咽无声",
 	re_wangji: "学行坚白",
 	mb_shen_caocao: "天下归心",
 	re_zhoufei: "舫玉游鸾",
@@ -206,5 +208,5 @@ export default {
 	old_bulianshi: "无冕之后",
 	ol_maliang: "多谋善断",
 	mb_shen_lvbu: "修罗之道",
-	mb_suyue: "岵裁灵埏",
+	mb_suyue: "建始承梁",
 };

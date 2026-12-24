@@ -1522,9 +1522,9 @@ export class Get {
 			if (target === player) {
 				str += "（你）";
 			}
-			return `是否对${str}发动【${get.skillTranslation(skill, player)}】？`;
+			return `是否对${str}发动〖${get.skillTranslation(skill, player)}〗？`;
 		}
-		return `是否发动【${get.skillTranslation(skill, player)}】？`;
+		return `是否发动〖${get.skillTranslation(skill, player)}〗？`;
 	}
 	/**
 	 * 返回发动技能时的询问提示文本，并在存在技能描述时附加描述。
@@ -3744,6 +3744,7 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 				n += info.globalFrom;
 			}
 		}
+		let m = n;
 		for (let i = 0; i < equips2.length; i++) {
 			let info = get.info(equips2[i]).distance;
 			if (!info) {
@@ -3751,13 +3752,13 @@ else if (entry[1] !== void 0) stringifying[key] = JSON.stringify(entry[1]);*/
 			}
 			if (info.globalTo) {
 				n += info.globalTo;
+				m += info.globalTo;
 			}
 			if (info.attackTo) {
 				m += info.attackTo;
 			}
 		}
 		if (method == "attack") {
-			let m = n;
 			m = game.checkMod(from, to, m, "attackFrom", from);
 			m = game.checkMod(from, to, m, "attackTo", to);
 			return m;

@@ -864,7 +864,7 @@ const skills = {
 			if (_status.currentPhase !== player || !get.discarded().length) {
 				return false;
 			}
-			return event.card.name === "sha" && event.card.hasNature();
+			return event.card.name === "sha" && event.card.hasNature("linked");
 		},
 		forced: true,
 		async content(event, trigger, player) {
@@ -2046,7 +2046,7 @@ const skills = {
 		},
 		forced: true,
 		filter(event, player) {
-			const history = game.getGlobalHistory("useCard");
+			const history = game.getGlobalHistory("useCard").filter(evt => evt.targets?.length);
 			const index = history.indexOf(event.getParent()) - 1;
 			if (index < 0) {
 				return false;

@@ -698,7 +698,7 @@ const skills = {
 				if (evt.name == "lose" && evt.player != player && evt.position === ui.discardPile) {
 					cards.addArray(evt.cards);
 				} else if (evt.name == "cardsDiscard") {
-					for (const current of game.filterPlayer()) {
+					for (const current of game.filterPlayer2()) {
 						if (current != player) {
 							cards.addArray(evt.getd(current, "cards2"));
 						}
@@ -1814,10 +1814,9 @@ const skills = {
 	//曼巴
 	//关羽
 	sxrmhanguo: {
-		audio: 2,
-		trigger: {
-			global: "roundStart",
-		},
+		audio: 3,
+		logAudio: () => 2,
+		trigger: { global: "roundStart" },
 		filter(event, player) {
 			const targets = get.info("sxrmhanguo").getSelected(player);
 			return game.hasPlayer(current => !targets.includes(current));
@@ -1873,9 +1872,8 @@ const skills = {
 			effect: {
 				charlotte: true,
 				audio: "sxrmhanguo",
-				trigger: {
-					source: "damageSource",
-				},
+				logAudio: () => ["sxrmhanguo3.mp3"],
+				trigger: { source: "damageSource" },
 				filter(event, player) {
 					if (event.card?.name != "sha" || !event.player?.isIn()) {
 						return false;
@@ -2024,9 +2022,7 @@ const skills = {
 	},
 	sxrmweiwo: {
 		audio: 2,
-		trigger: {
-			player: "phaseJieshuBegin",
-		},
+		trigger: { player: "phaseJieshuBegin" },
 		limited: true,
 		skillAnimation: true,
 		animationColor: "fire",
@@ -2054,7 +2050,7 @@ const skills = {
 					},
 				})
 				.forResult();
-			if (result.bool) {
+			if (result?.bool && result.targets?.length && result.links?.length) {
 				event.result = {
 					bool: true,
 					targets: result.targets,
@@ -2286,10 +2282,8 @@ const skills = {
 				}
 			},
 		},
-		audio: "wushen",
-		trigger: {
-			player: "useCard",
-		},
+		audio: 2,
+		trigger: { player: "useCard" },
 		forced: true,
 		filter(event, player) {
 			return !event.audioed && event.card.name == "sha" && get.suit(event.card) == "heart";
@@ -2650,7 +2644,7 @@ const skills = {
 				charlotte: true,
 				filter(event, player) {
 					const evt = event.getParent();
-					return evt.name == "huogong" && evt.card?.storage?.huoe;
+					return evt.name == "huogong" && evt.card?.storage?.sxrmhuoe;
 				},
 				async cost(event, trigger, player) {
 					if (
@@ -2942,7 +2936,7 @@ const skills = {
 			},
 		},
 		trigger: {
-			player: "useCard",
+			player: "useCardToPlayered",
 			target: "useCardToTargeted",
 		},
 		filter(event, player) {
@@ -3346,7 +3340,8 @@ const skills = {
 				await game.delay();
 			}
 			let result,
-				gains = [];
+				gains = [],
+				link;
 			if (list.length) {
 				result = await player
 					.chooseButtonTarget({
@@ -3449,7 +3444,7 @@ const skills = {
 				if (!result?.links?.length) {
 					return;
 				}
-				const [link] = result.links;
+				[link] = result.links;
 				if (link == 0) {
 					game.log(player, "选择了", "#g【枯心】", "的", "#y选项一");
 					gains = list.flatMap(([cards, target]) => {
@@ -3481,7 +3476,18 @@ const skills = {
 				}
 			}
 			if (gains.length) {
-				await player.gain(gains, "gain2");
+				if (link == 0) {
+					for (const [target, cards] of list) {
+						const cardsx = cards.filter(card => lib.filter.canBeGained(card, target, player));
+						if (cardsx.length) {
+							target.$give(cardsx, player);
+						}
+					}
+				} else {
+					const [target] = result.targets;
+					target.$giveAuto(gains, player);
+				}
+				await player.gain(gains);
 				await player.showCards(gains);
 			}
 			if (!gains.some(card => get.suit(card, false) === "heart")) {
@@ -3888,6 +3894,7 @@ const skills = {
 		},
 		prompt: "将两张牌当刺【杀】使用或打出",
 		async precontent(event, trigger, player) {
+			event.getParent().addCount = false;
 			player
 				.when("useCardAfter")
 				.filter(evt => evt.getParent() == event.getParent())
