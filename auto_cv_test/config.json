@@ -1,0 +1,16 @@
+{
+  "window_titles": ["无名杀", "noname"],
+  "poll_seconds": 0.8,
+  "ocr_scale": 1.5,
+  "retry_seconds": 3.0,
+  "release_scans": 3,
+  "button_texts": {
+    "restart": ["重新开始", "再来一局", "再战"],
+    "cancel_handcard": ["取消", "不使用", "放弃"],
+    "trusteeship": ["托管"],
+    "ai_window": ["确定", "确认", "知道了", "我知道了", "关闭"],
+    "selection_confirm": ["确定", "确认", "开始游戏"]
+  },
+  "selection_texts": ["选择武将", "请选择武将", "选择角色", "请选择角色"],
+  "ai_context_texts": ["AI", "人工智能"]
+}
